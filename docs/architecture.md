@@ -264,7 +264,7 @@ its operational cost.
 | Network documentation | Old multi-NIC manager and `10.42.0.0/24` LAN | MikroTik boundary with four directly attached nodes |
 | Router automation | RouterOS configured outside Ansible | Idempotent `community.routeros` role and diagnostics |
 | Node imaging | Obsolete Subiquity-oriented autoinstall file | Generated Ubuntu ARM64 cloud-init media |
-| Manager role | APT update and obsolete DHCP role | Replaced by maintained K3s automation |
+| Manager role | APT update | Replaced by maintained K3s automation |
 | Worker role | Debug stub | Replaced by maintained K3s automation |
 | K3s | Documented but not installed by this repository | Pinned `k3s-io/k3s-ansible` collection |
 | GitOps | Not present | Flux bootstrapped once and reconciled from Git |

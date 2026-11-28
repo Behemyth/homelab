@@ -3,7 +3,3 @@
   become: true
   ansible.builtin.apt:
     update_cache: true
-
-- name: Setup DHCP server
-  ansible.builtin.include_role:
-    name: synodic.core.dhcp
