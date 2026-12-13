@@ -16,7 +16,7 @@ autoinstall:
     setup_controller:
       repositories:
         - path: /home/ansible/homelab/
-          source: git@github.com:Behemyth/homelab.git
+          source: git@github.com:deermice/homelab.git
       run_ansible:
         - playbook_dir: /home/ansible/homelab
           playbook_name: playbooks/autoinstall.yml

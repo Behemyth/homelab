@@ -4,7 +4,7 @@ on:
     types: [published]
 jobs:
   deploy:
-    if: github.repository == 'behemyth/homelab' && github.event.release.draft == false
+    if: github.repository == 'deermice/homelab' && github.event.release.draft == false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository

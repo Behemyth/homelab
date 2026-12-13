@@ -8,8 +8,8 @@ authors:
 description: A collection of various roles to support my homelab infrastructure.
 license_file: "LICENSE"
 dependencies: {}
-repository: https://github.com/behemyth/homelab
-issues: https://github.com/behemyth/homelab/issues
+repository: https://github.com/deermice/homelab
+issues: https://github.com/deermice/homelab/issues
 build_ignore: [tests]
 tags:
   - infrastructure

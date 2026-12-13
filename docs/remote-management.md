@@ -107,35 +107,34 @@ The upstream interface must not accept WebFig, WinBox, SSH, API, or API-SSL.
 | --- | --- |
 | Telnet and FTP | Disabled |
 | HTTP WebFig | Disabled |
-| HTTPS WebFig | Disabled unless a specific operational need is documented |
-| SSH | Key-only; restricted to `mini-wumpus` and approved VPN sources |
-| WinBox | Restricted to approved VPN sources |
+| HTTPS WebFig | Disabled |
+| SSH | Key-only after commissioning; limited to the direct desktop LAN path, `mini-wumpus`, and approved VPN sources |
+| WinBox (IP and MAC) | Disabled |
 | API | Disabled |
 | API-SSL | Optional; valid certificate and bootstrap-controller source restriction |
-| Neighbor discovery and MAC tools | LAN interfaces only |
+| Neighbor discovery | LAN interfaces only |
 
-An automation identity is separate from human administrator identities. Grant
-only the RouterOS policies required by the selected Ansible modules. Store its
-private key in the `mini-wumpus` secret store, not in the repository.
+Initial desktop CLI access uses the existing `admin` account and a dedicated
+local key. For unattended automation, use a separate identity with only the
+RouterOS policies required by the selected Ansible modules. Store that key in
+the `mini-wumpus` secret store, not in the repository.
 
 ## One-time local commissioning
 
-The router currently responds on its upstream address but exposes no management
-service there. One LAN-side session is therefore unavoidable before remote
-operation is possible.
+Start commissioning over the desktop's direct USB-C Ethernet connection to
+MikroTik `ether2`. Do not open management services on the upstream interface.
 
-1. Temporarily connect a trusted computer to `ether2` through `ether5`.
-2. Sign in through WinBox or WebFig using the current LAN address.
-3. Record the RouterOS version and export the configuration with sensitive
+1. Complete [first RouterOS access](setup.md#first-routeros-access) over SSH.
+2. Record the RouterOS version and export the configuration with sensitive
    values hidden.
-4. Create an encrypted binary backup and store it off the router.
-5. If necessary, update RouterOS to a supported stable release while local.
-6. Enable IP Cloud DDNS and Back to Home.
-7. Create a unique LAN-enabled profile for an administrator device.
-8. Disconnect that device from the local network and prove the tunnel over
+3. Create an encrypted binary backup and store it off the router.
+4. If necessary, update RouterOS to a supported stable release while local.
+5. Enable IP Cloud DDNS and Back to Home.
+6. Create a unique LAN-enabled profile for an administrator device.
+7. Disconnect that device from the local network and prove the tunnel over
    cellular or another external connection.
-9. Confirm that the router and at least one Pi are reachable through the tunnel.
-10. Only then return the Pi cable and end the local session.
+8. Confirm that the router and at least one Pi are reachable through the tunnel.
+   Keep the desktop's direct link available for local recovery.
 
 Do not reset RouterOS or replace its complete configuration during this first
 session. The existing export must be reviewed before Ansible is allowed to

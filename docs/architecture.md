@@ -26,8 +26,8 @@ Initial commissioning should become one guided workflow that:
 After commissioning, the normal relocation workflow is:
 
 1. connect an Ethernet-based upstream network to MikroTik `ether1`;
-2. connect the four Raspberry Pis directly to MikroTik `ether2` through
-  `ether5`;
+2. connect the four Raspberry Pis directly to MikroTik `ether3` through `ether5`
+  and `sfp1`;
 3. power the router and Raspberry Pis; and
 4. wait for K3s, Flux, Newt, and the declared workloads to become healthy.
 
@@ -39,9 +39,9 @@ additional upstream adapter or profile.
 
 ### Current physical topology
 
-The network was observed with the desktop and MikroTik WAN connected as peers
-on the same upstream switch. Each Raspberry Pi is connected directly to a
-MikroTik LAN port:
+The desktop and MikroTik WAN connect as peers on the same upstream switch.
+A separate USB-C Ethernet adapter connects the desktop directly to MikroTik
+`ether2`. The Pi links are planned; individual port assignments are not verified.
 
 ```mermaid
 flowchart TB
@@ -49,16 +49,18 @@ flowchart TB
   xfinity --> upstream_switch["Upstream shared switch"]
   upstream_switch --> desktop["Desktop<br/>Xfinity DHCP client"]
   upstream_switch -->|"ether1: WAN"| mikrotik["MikroTik hEX S 2025"]
-  mikrotik -->|"ether2: LAN"| wumpus["mini-wumpus"]
-  mikrotik -->|"ether3: LAN"| mush["mini-mush"]
-  mikrotik -->|"ether4: LAN"| mouse["mini-mouse"]
-  mikrotik -->|"ether5: LAN"| sota["mini-sota"]
+  desktop -->|"USB-C Ethernet to ether2: LAN SSH"| mikrotik
+  mikrotik -.->|"Planned: ether3 through ether5 and sfp1"| pis["Four Raspberry Pis<br/>including mini-wumpus"]
+  pangolin["Pangolin Cloud<br/>Account in use; no site connected"]
+  pis -.->|"Planned: host-level Newt on mini-wumpus"| pangolin
 ```
 
-The desktop does not traverse the MikroTik, but the four Pis are physically
-downstream of it. The default RouterOS firewall normally prevents the desktop
-from managing the router through `ether1`, so first-time administration needs a
-temporary LAN-side connection.
+External access uses a Pangolin Cloud account. Newt is not deployed yet, so no
+homelab site is connected to Pangolin. The dashed edge shows the planned Newt
+service on `mini-wumpus`.
+
+The desktop keeps its upstream connection for internet access. RouterOS
+commissioning uses SSH over the direct `ether2` link, not the WAN.
 
 The upstream switch must connect only to MikroTik `ether1`. Connecting that same
 unmanaged switch to any Pi-facing LAN port would join the WAN and LAN broadcast
@@ -67,9 +69,9 @@ domains and place the Xfinity and MikroTik DHCP servers on the same network.
 ### Target portable topology
 
 The MikroTik becomes the boundary between an untrusted, location-specific
-upstream network and a stable homelab LAN. The four Pis remain directly attached
-to its four copper LAN ports. At home, the shared switch remains upstream and
-continues to serve the desktop independently.
+upstream network and a stable homelab LAN. The four Pis use `ether3` through
+`ether5` and `sfp1`. At home, the shared switch remains upstream and continues
+to serve the desktop independently of its direct `ether2` management link.
 
 ```mermaid
 flowchart TB
@@ -101,16 +103,14 @@ flowchart TB
 
           newt["Host-level Newt<br/>systemd on mini-wumpus"]
 
-          mikrotik -->|"ether2"| wumpus
-          mikrotik -->|"ether3"| mush
-          mikrotik -->|"ether4"| mouse
-          mikrotik -->|"ether5"| sota
+          mikrotik -->|"Four LAN links: ether3 through ether5 and sfp1"| cluster
         flux --> workloads
         newt -.-> wumpus
     end
 
     internet --> xfinity
     upstream_switch -->|"DHCP lease to ether1"| mikrotik
+    desktop -->|"USB-C Ethernet to ether2: LAN SSH"| mikrotik
     consumers --> bth
     bth -->|"Direct or relayed WireGuard"| mikrotik
     newt -->|"Outbound tunnel"| pangolin
@@ -154,18 +154,17 @@ The network design follows these rules:
 - The upstream gateway is treated as an unmanaged DHCP provider. Its credentials
   and configuration are not stored in this repository.
 - The home switch is upstream of the MikroTik and connects only to `ether1`.
-- The four Pis connect directly to `ether2` through `ether5`.
-- Initial LAN-side maintenance requires temporarily replacing one Pi connection
-  or adding a separate downstream switch. MikroTik documents the SFP cage as an
-  alternate Internet port; it can become a maintenance LAN port only after its
-  current RouterOS bridge and interface-list membership is inspected and changed.
+- The desktop manages RouterOS over SSH via `ether2`. The four Pis use
+  `ether3` through `ether5` and `sfp1` with an S-RJ01 module. Verify the SFP
+  interface's bridge and interface-list membership before using it as a LAN port.
 - Cluster nodes use DHCP reservations rather than static network configuration
   in their operating-system images.
 - No cluster service accepts unsolicited traffic from the upstream network.
 - Routine remote access enters through private resources explicitly declared in
   Pangolin. MikroTik Back to Home provides bootstrap and break-glass access
   through a distinct WireGuard profile for each administrator device.
-- WAN-side WebFig, WinBox, SSH, API, and API-SSL remain disabled.
+- WinBox and WebFig are not management paths. RouterOS management services
+  must not be exposed on the WAN.
 - Newt runs as a pinned ARM64 systemd service on `mini-wumpus`, outside K3s, so
   management access does not depend on cluster reconciliation.
 - RouterOS container mode remains disabled. The official Newt image publishes
@@ -263,12 +262,12 @@ its operational cost.
 | --- | --- | --- |
 | Network documentation | Old multi-NIC manager and `10.42.0.0/24` LAN | MikroTik boundary with four directly attached nodes |
 | Router automation | RouterOS configured outside Ansible | Idempotent `community.routeros` role and diagnostics |
-| Node imaging | Obsolete Subiquity-oriented autoinstall file | Generated Ubuntu ARM64 cloud-init media |
+| Node provisioning | Four-node cloud-init seed generator and container-based account and SSH checks | Generated Ubuntu ARM64 Pi media; first boot, firmware, EEPROM, and physical links remain untested |
 | Manager role | APT update | Replaced by maintained K3s automation |
 | Worker role | Debug stub | Replaced by maintained K3s automation |
 | K3s | Documented but not installed by this repository | Pinned `k3s-io/k3s-ansible` collection |
 | GitOps | Not present | Flux bootstrapped once and reconciled from Git |
-| Pangolin | Cloud service selected; no deployment configuration | Pinned Newt systemd service and declarative blueprint |
+| Pangolin | Pangolin Cloud account in use; Newt not deployed | Pinned Newt systemd service and declarative blueprint |
 | Package service | Product not selected | Product spike, deployment, monitoring, and recovery |
 
 ## Decisions and open questions
@@ -277,7 +276,7 @@ its operational cost.
 | --- | --- |
 | Router | MikroTik hEX S 2025, product code E60iUGS |
 | Upstream contract | Ethernet DHCP; no inbound gateway configuration required |
-| Physical order | Upstream switch -> MikroTik `ether1`; four Pis -> `ether2-5` |
+| Physical order | Upstream -> `ether1`; desktop management -> `ether2`; four Pis -> `ether3` through `ether5` and `sfp1` |
 | Homelab LAN | Target `10.203.17.0/24`; must not overlap upstream |
 | External access | Managed Pangolin Cloud with host-level Newt on `mini-wumpus` |
 | Remote management | Pangolin private resources for routine access; Back to Home for bootstrap |

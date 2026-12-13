@@ -7,4 +7,5 @@
         "source.organizeImports": "explicit"
     },
     "ansible.python.interpreterPath": "/home/asher/projects/behemyth/homelab/.venv/bin/python",
+    "python.analysis.diagnosticsSource": "Pylance + Pyrefly",
 }

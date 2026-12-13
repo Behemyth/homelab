@@ -1,0 +1,27 @@
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS python
+
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+        cloud-init \
+        openssh-client \
+        openssh-server \
+        sudo \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=python /usr/local /usr/local
+COPY containers/provisioning-test/requirements.txt /tmp/requirements.txt
+RUN python -m pip install --no-cache-dir --requirement /tmp/requirements.txt \
+    && rm /tmp/requirements.txt
+
+WORKDIR /workspace
+COPY pyproject.toml ./
+COPY homelab ./homelab
+COPY scripts ./scripts
+COPY tests ./tests

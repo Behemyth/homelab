@@ -15,8 +15,8 @@ dependencies = [
 ]
 
 [project.urls]
-homepage = "https://github.com/Behemyth/homelab"
-repository = "https://github.com/Behemyth/homelab"
+homepage = "https://github.com/deermice/homelab"
+repository = "https://github.com/deermice/homelab"
 
 [project.optional-dependencies]
 docs = ["zensical>=0.0.28"]
@@ -33,7 +33,7 @@ log_cli = true
 testpaths = ["tests"]
 
 [tool.pyrefly]
-project-includes = ["tests"]
+project-includes = ["homelab", "scripts", "tests"]
 
 [tool.ruff]
 line-length = 120
@@ -68,7 +68,7 @@ skip_empty = true
 source = "scm"
 
 [tool.pdm.scripts]
-analyze = "ruff check tests"
+analyze = "ruff check homelab scripts tests"
 ansible-lint = "ansible-lint"
 build-docs = 'zensical build --strict'
 dev = 'zensical serve'
@@ -76,6 +76,7 @@ format = "ruff format"
 lint = { composite = ["analyze", "format", "type-check", "ansible-lint"] }
 setup = "ansible-playbook -i inventory/localhost.yml playbooks/setup.yml -K"
 test = "pytest tests"
+test-provisioning = "python scripts/test_provisioning.py"
 test-integration = "pytest tests/integration"
 test-unit = "pytest tests/unit"
 type-check = "pyrefly check"

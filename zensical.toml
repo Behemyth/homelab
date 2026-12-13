@@ -1,4 +1,4 @@
 [project]
 site_name = "Homelab"
-site_url = "https://behemyth.github.io/homelab/"
+site_url = "https://deermice.github.io/homelab/"
 site_dir = "dist"
